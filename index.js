@@ -673,12 +673,12 @@ function guard(req, res, methods) {
   const fsHeader = req.headers && req.headers['sec-fetch-site'];
   const site = Array.isArray(fsHeader) ? fsHeader[0] : fsHeader;
   if (typeof site === 'string' && !['same-origin', 'none'].includes(site.toLowerCase())) {
-    json(res, 403, { ok: false, message: 'cross-site request rejected' });
+    json(res, 403, { ok: false, message: 'cross-site request rejected' }, req);
     return false;
   }
   if (methods.indexOf(req.method) < 0) {
     res.setHeader('allow', methods.join(', '));
-    json(res, 405, { ok: false, message: methods.join('/') + ' required' });
+    json(res, 405, { ok: false, message: methods.join('/') + ' required' }, req);
     return false;
   }
   return true;
@@ -913,6 +913,7 @@ function pageDetail(kind, data, { q, filter, id, offset, limit }, key) {
 
 async function collectSnapshot(data, revision) {
   const ep = await resolveEndpoint(data, revision);
+  if (revision !== connectionRevision) return;
   const activeConnection = activeConnectionView(data, ep);
   if (!ep) return { ok: false, code: 'NO_GATEWAY', activeConnection: activeConnection, message: '未找到可用的 Surge HTTP API，请检查当前连接；HTTPS 自签证书需在连接中配置受信任 CA。' };
   const keys = Object.keys(ENDPOINTS);
@@ -925,7 +926,7 @@ async function collectSnapshot(data, revision) {
     endpoints[key] = { ok: result.ok, status: result.status || 0, updatedAt: result.updatedAt, stale: !result.ok && !!result.data, message: result.message || (result.ok ? '' : 'HTTP ' + result.status) };
   }
   if (!endpoints.traffic.ok) {
-    cachedEndpoint = null;
+    if (revision === connectionRevision && cachedEndpoint === ep) cachedEndpoint = null;
     return { ok: false, code: 'API_ERROR', activeConnection: activeConnection, detail: endpoints.traffic.message || '', message: 'Surge 流量 API 不可用，请检查连接或运行 API 诊断。' };
   }
   const snapshot = buildSnapshot(raw, ep, data);
@@ -954,9 +955,7 @@ async function buildResponse(res, req) {
 /* ---- Route handlers ---- */
 function handleSnapshot(req, res) {
   if (!guard(req, res, ['GET', 'HEAD'])) return;
-  void buildResponse(res, req).catch(function (e) {
-    json(res, 500, { ok: false, message: String((e && e.message) || e).slice(0, 200) }, req);
-  });
+  return buildResponse(res, req);
 }
 
 function readDetailQuery(url) {
@@ -1216,9 +1215,8 @@ async function handleDiagnostics(req, res) {
 }
 
 /* -------------------------------------------------------------------------- *
- * Registration. All routes are exact; a single disposer removes every one on
- * unload. Every promise is contained so an escaped rejection cannot hit the
- * Host's process-level unhandledRejection guard.
+ * Register exact routes as a group. Release them in reverse order on unload
+ * or if a route collides during activation.
  * -------------------------------------------------------------------------- */
 const ROUTES = [
   [ROUTE, handleSnapshot],
@@ -1233,10 +1231,16 @@ const ROUTES = [
 ];
 
 function wrap(handler) {
-  return function (req, res) {
-    void Promise.resolve().then(function () { return handler(req, res); }).catch(function (e) {
+  return async function (req, res) {
+    try {
+      await handler(req, res);
+    } catch (e) {
+      if (res.headersSent) {
+        if (!res.writableEnded && !res.destroyed) res.destroy();
+        return;
+      }
       json(res, 500, { ok: false, message: String((e && e.message) || e).slice(0, 200) }, req);
-    });
+    }
   };
 }
 
@@ -1245,12 +1249,21 @@ export function apply(ctx) {
     const webServer = webCtx.get('webServer');
     if (webServer === undefined) return;
     webCtx.effect(function () {
-      const offs = ROUTES.map(function (pair) {
-        return webServer.register({ kind: 'exact', path: pair[0], handler: wrap(pair[1]) });
-      });
+      const offs = [];
+      const unregister = function () {
+        while (offs.length) offs.pop()();
+      };
+      try {
+        for (const [path, handler] of ROUTES) {
+          offs.push(webServer.register({ kind: 'exact', path, handler: wrap(handler) }));
+        }
+      } catch (error) {
+        unregister();
+        throw error;
+      }
       return function () {
+        unregister();
         resetRuntimeState();
-        offs.forEach(function (off) { try { if (typeof off === 'function') off(); } catch (e) { /* noop */ } });
       };
     }, 'surge-panel: api routes');
   });

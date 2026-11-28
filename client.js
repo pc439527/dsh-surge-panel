@@ -36,7 +36,7 @@ window.__ModuleLoader__.load({
 
     const NS = 'surgePanel';
     const PANEL_ID = 'surge-monitor';
-    const VERSION = '1.2.0';
+    const VERSION = '1.2.1';
 
     /* ------------------------------------------------------------------ *
      * Dictionaries. zh + en are the baselines; every other UI locale falls
@@ -583,7 +583,7 @@ window.__ModuleLoader__.load({
       const out = [];
       for (let i = 0; i < k; i++) {
         const idx = k === 1 ? 0 : Math.round(i * (n - 1) / (k - 1));
-        out.push({ label: labels[idx], odd: (i % 2) === 1 });
+        out.push({ label: labels[idx], position: n > 1 ? idx / (n - 1) * 100 : 0 });
       }
       return out;
     }
@@ -840,8 +840,8 @@ window.__ModuleLoader__.load({
   --sg-success:var(--dsw-alias-state-success-primary,var(--sg-fallback-success));
   --sg-warning:var(--dsw-alias-state-warn-primary,var(--sg-fallback-warning));
   --sg-primary-fg:var(--dsw-alias-bg-base,var(--sg-fallback-on-accent));
-  box-sizing:border-box;block-size:100%;min-block-size:0;min-inline-size:0;
-  overflow:auto;background:var(--sg-base);color:var(--sg-text);
+  box-sizing:border-box;inline-size:100%;max-inline-size:100%;block-size:100%;min-block-size:0;min-inline-size:0;
+  overflow:auto;scrollbar-gutter:stable;background:var(--sg-base);color:var(--sg-text);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;font-size:.875rem;line-height:1.5;
   container:sg-panel / inline-size;
 }
@@ -859,11 +859,18 @@ window.__ModuleLoader__.load({
   --dsw-alias-border-l1:var(--sg-border);--dsw-alias-border-l2:var(--sg-border-strong);
   --dsw-alias-label-primary:var(--sg-text);--dsw-alias-label-secondary:var(--sg-muted);--dsw-alias-state-idle-primary:var(--sg-idle);
   --dsw-alias-brand-primary:var(--sg-accent);--dsw-alias-state-error-primary:var(--sg-error);--dsw-alias-state-success-primary:var(--sg-success);--dsw-alias-state-warn-primary:var(--sg-warning);
-  --sg-edge:16px;--sg-gap:14px;--sg-target:36px;--sg-axis-width:56px;
-  max-inline-size:1440px;min-inline-size:0;margin-inline:auto;padding:24px var(--sg-edge) 36px;
+  --sg-edge:18px;--sg-gap:16px;--sg-card-pad:16px;--sg-card-radius:12px;
+  --sg-control-radius:8px;--sg-target:36px;--sg-caption:.8125rem;
+  --sg-plot-height:12.5rem;
+  --sg-selected-bg:var(--sg-raised);
+  inline-size:100%;max-inline-size:1440px;min-inline-size:0;margin-inline:auto;padding:24px var(--sg-edge) 36px;
   padding-inline:max(var(--sg-edge),env(safe-area-inset-left)) max(var(--sg-edge),env(safe-area-inset-right));
   padding-block-end:max(36px,env(safe-area-inset-bottom));
   overflow-wrap:anywhere;
+}
+@supports (background:color-mix(in srgb,black,white)){
+  .sg-inner{--sg-selected-bg:color-mix(in srgb,var(--sg-accent) 12%,var(--sg-surface))}
+  .sg-metric.sg-card,.sg-strip-item.sg-card{background:color-mix(in srgb,var(--sg-raised) 48%,var(--sg-surface))}
 }
 .sg-root *{box-sizing:border-box}
 .sg-root button,.sg-root input,.sg-root select,.sg-root textarea{font-family:inherit;line-height:inherit}
@@ -871,15 +878,17 @@ window.__ModuleLoader__.load({
 .sg-root::-webkit-scrollbar-thumb{background:var(--sg-border-strong);border-radius:9px;border:2px solid var(--sg-base)}
 .sg-root .sg-mono{font-family:SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-variant-numeric:tabular-nums}
 .sg-num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.sg-sub{font-size:.75rem;color:var(--dsw-alias-label-secondary)}
+.sg-sub{font-size:var(--sg-caption);color:var(--sg-muted)}
 .sg-ic{display:block;flex:none}
 
-.sg-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sg-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);align-items:center;gap:10px var(--sg-gap)}
+.sg-identity{display:flex;align-items:center;gap:12px;min-inline-size:0}
 .sg-brand{width:44px;height:44px;flex:none;border-radius:13px;display:flex;align-items:center;justify-content:center;color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1)}
-.sg-head-txt{flex:1 1 12rem;min-inline-size:0}
-.sg-title{margin:0;font-size:1.375rem;font-size:clamp(1.25rem,1rem + 1cqi,1.75rem);line-height:1.15;font-weight:700;letter-spacing:-.025em}
+.sg-head-txt{flex:1;min-inline-size:0}
+.sg-title{margin:0;font-size:1.625rem;font-size:clamp(1.375rem,1.15rem + 1.15cqi,2rem);line-height:1.2;font-weight:700;letter-spacing:-.025em}
 .sg-subtitle{margin:4px 0 0;font-size:.8125rem;color:var(--dsw-alias-label-secondary)}
-.sg-head-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-inline-size:100%;margin-inline-start:auto}
+.sg-head-right{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;min-inline-size:0}
+.sg-head-right .sg-icon-btn,.sg-badge-dot{flex:none}
 .sg-badge{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1)}
 .sg-badge.is-live{color:var(--dsw-alias-state-success-primary)}
 .sg-badge-dot{width:7px;height:7px;border-radius:50%;background:var(--dsw-alias-label-secondary)}
@@ -897,14 +906,14 @@ window.__ModuleLoader__.load({
 .sg-spin{animation:sgSpin .85s linear infinite}
 
 /* Tab bar & active-connection switcher */
-.sg-tabbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 20px}
+.sg-tabbar{display:flex;align-items:center;justify-content:space-between;gap:8px var(--sg-gap);flex-wrap:wrap;margin-block:var(--sg-gap)}
 .sg-tabs{display:flex;flex-wrap:wrap;max-inline-size:100%;gap:4px;padding:4px;border-radius:12px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1)}
-.sg-tab{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-inline-size:0;padding:6px 14px;border-radius:8px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font-size:.8125rem;font-weight:600;cursor:pointer}
+.sg-tab{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-inline-size:0;padding:6px 14px;border-radius:var(--sg-control-radius);border:0;background:transparent;color:var(--sg-muted);font-size:.8125rem;font-weight:600;cursor:pointer}
 .sg-tab:hover{color:var(--dsw-alias-label-primary)}
-.sg-tab.is-active{background:var(--dsw-alias-bg-layer-2);box-shadow:inset 0 -2px var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary)}
-.sg-tabbar-sp{flex:1}
-.sg-switcher{position:relative;min-inline-size:0;max-inline-size:100%;margin-inline-start:auto}
+.sg-tab[aria-selected=true],.sg-seg button[aria-pressed=true],.sg-legend-btn[aria-pressed=true],.sg-dev[aria-pressed=true]{background:var(--sg-selected-bg);color:var(--sg-text);box-shadow:inset 0 0 0 1px var(--sg-accent)}
+.sg-switcher{position:relative;min-inline-size:0;max-inline-size:min(100%,24rem);margin-inline-start:auto}
 .sg-active-chip{display:inline-flex;align-items:center;gap:7px;max-inline-size:100%;text-align:start;padding:6px 11px;border-radius:999px;font-size:.75rem;font-weight:600;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);cursor:pointer;transition:border-color .15s,color .15s}
+.sg-active-chip>span{min-inline-size:0;overflow-wrap:anywhere}
 .sg-active-chip:hover{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary)}
 .sg-active-chip .sg-ic{color:var(--dsw-alias-brand-primary)}
 .sg-active-chip .sg-chev{color:var(--dsw-alias-label-secondary);margin-inline-start:auto}
@@ -924,33 +933,36 @@ window.__ModuleLoader__.load({
 .sg-pop-div{flex:none;block-size:1px;background:var(--dsw-alias-border-l1);margin:4px 2px}
 .sg-pop-foot{color:var(--dsw-alias-label-secondary);font-size:.75rem}
 
-.sg-livebar{display:flex;align-items:center;gap:9px;padding:10px 14px;border-radius:11px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);font-size:12px;flex-wrap:wrap}
-.sg-dot-live{width:8px;height:8px;border-radius:50%;background:var(--dsw-alias-state-warn-primary)}
+.sg-livebar{display:flex;align-items:center;gap:4px 10px;padding:8px var(--sg-card-pad);border-radius:var(--sg-card-radius);background:var(--sg-surface);border:1px solid var(--sg-border);font-size:var(--sg-caption);flex-wrap:wrap;min-inline-size:0}
+.sg-dot-live{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dsw-alias-state-warn-primary)}
 .sg-dot-live.is-live{background:var(--dsw-alias-state-success-primary)}
 .sg-live-txt{font-weight:600;color:var(--dsw-alias-label-primary)}
-.sg-live-sp{flex:1}
+.sg-live-summary{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;min-inline-size:0}
+.sg-live-state{display:inline-flex;align-items:center;gap:8px;min-inline-size:0}
+.sg-live-updated{margin-inline-start:auto}
 
-.sg-card{min-inline-size:0;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:16px;padding:var(--sg-card-pad,16px);transition:border-color .15s}
-.sg-card:hover{border-color:var(--dsw-alias-border-l2)}
-.sg-card-h{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:14px;flex-wrap:wrap}
-.sg-card-h:last-child{margin-bottom:0}
+.sg-card{min-inline-size:0;background:var(--sg-surface);border:1px solid var(--sg-border);border-radius:var(--sg-card-radius);padding:var(--sg-card-pad)}
+.sg-card-h{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;margin-block-end:14px;flex-wrap:wrap}
+.sg-card-h:last-child{margin-block-end:0}
 .sg-card-h.is-tall{align-items:flex-start}
-.sg-card-t{margin:0;font-size:.9375rem;font-weight:700;line-height:1.3;display:flex;align-items:center;gap:8px}
-.sg-card-t .sg-ic{color:var(--dsw-alias-brand-primary)}
+.sg-card-t{margin:0;min-inline-size:0;font-size:1rem;font-weight:700;line-height:1.35;display:flex;align-items:center;gap:8px}
+.sg-card-t .sg-ic{color:var(--sg-muted)}
 .sg-h-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-inline-size:0}
 
 .sg-metrics,.sg-strip{display:grid;grid-template-columns:repeat(var(--sg-stat-columns,5),minmax(0,1fr));gap:var(--sg-gap)}
 .sg-metrics>*,.sg-strip>*{grid-column:span var(--sg-stat-span,1)}
-.sg-metric{padding:14px var(--sg-card-pad,16px) 12px;display:flex;flex-direction:column;gap:8px}
+.sg-metric,.sg-strip-item{display:flex;flex-direction:column;gap:8px}
 .sg-metric-head{display:flex;align-items:center;gap:8px}
 .sg-ico-tile{width:28px;height:28px;flex:none;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--dsw-alias-bg-layer-2)}
-.sg-metric-label{font-size:.75rem;color:var(--dsw-alias-label-secondary);font-weight:600}
-.sg-metric-row{display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
-.sg-metric-num{font-size:1.375rem;font-size:clamp(1.25rem,1rem + 1cqi,1.75rem);font-weight:700;line-height:1.15;min-inline-size:0}
-.sg-unit{font-size:.75rem;color:var(--dsw-alias-label-secondary);margin-inline-start:5px;font-weight:500}
-.sg-spark{width:100%;height:28px;display:block;margin-top:auto}
-.sg-spark-ph{min-block-size:28px;display:flex;align-items:flex-end;margin-top:auto}
-.sg-metric-link{border:0;background:transparent;padding:0;color:var(--dsw-alias-brand-primary);font-size:.75rem;font-weight:600;text-align:start;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.sg-metric-label,.sg-strip-label{font-size:var(--sg-caption);color:var(--sg-muted);font-weight:600}
+.sg-metric-row{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+.sg-metric-value{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px;min-inline-size:0}
+.sg-metric-num,.sg-strip-value{font-size:1.625rem;font-size:clamp(1.375rem,1.1rem + 1cqi,1.875rem);font-weight:700;line-height:1.2;min-inline-size:0}
+.sg-unit{font-size:var(--sg-caption);color:var(--sg-muted);font-weight:550;white-space:nowrap}
+.sg-spark{inline-size:100%;block-size:20px;display:block}
+.sg-metric-foot{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-block-start:auto}
+.sg-metric-link{border:0;background:transparent;padding:0;color:var(--sg-accent);font-size:var(--sg-caption);font-weight:600;text-align:start;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
+.sg-metric-link>span,.sg-legend-btn>span:last-child{min-inline-size:0;overflow-wrap:anywhere}
 .sg-metric-link:hover{text-decoration:underline}
 .sg-spark-line{fill:none;stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .sg-spark-area{fill:currentColor;opacity:.12}
@@ -962,61 +974,67 @@ window.__ModuleLoader__.load({
 .sg-tone-error{color:var(--dsw-alias-state-error-primary)}
 
 .sg-main-grid,.sg-bottom-grid{display:grid;gap:var(--sg-gap)}
-.sg-main-grid{grid-template-columns:var(--sg-main-cols,minmax(0,1.6fr) minmax(0,1fr))}
+.sg-main-grid{grid-template-columns:repeat(var(--sg-main-cols,3),minmax(0,1fr))}
+.sg-trend-card{grid-column:span var(--sg-trend-span,2);display:flex;flex-direction:column}
+.sg-trend-card .sg-chart,.sg-trend-card .sg-empty{flex:1}
 .sg-bottom-grid{grid-template-columns:repeat(var(--sg-bottom-cols,3),minmax(0,1fr))}
 .sg-bottom-grid>:nth-child(3){grid-column:var(--sg-bottom-last,auto)}
 
-.sg-legend{display:inline-flex;flex-wrap:wrap;gap:4px}
-.sg-legend-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;background:transparent;color:var(--dsw-alias-label-secondary);font-size:.75rem;padding:4px 8px;border-radius:7px;cursor:pointer;transition:border-color .15s}
+.sg-legend{display:flex;flex-wrap:wrap;gap:6px;min-inline-size:0;max-inline-size:100%}
+.sg-legend-btn{display:inline-flex;align-items:center;gap:6px;min-inline-size:0;max-inline-size:100%;border:1px solid var(--sg-border);background:var(--sg-surface);color:var(--sg-muted);font-size:var(--sg-caption);padding:4px 8px;border-radius:var(--sg-control-radius);cursor:pointer;text-align:start}
 .sg-legend-btn:hover{border-color:var(--dsw-alias-border-l2)}
 .sg-legend-btn.is-off{text-decoration:line-through}
-.sg-legend-btn.is-off .sg-legend-dot{background:transparent;border:1px solid currentColor}
+.sg-legend-btn.is-off .sg-legend-dot{background:transparent;border:1px solid var(--sg-muted)}
 .sg-legend-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
 
-.sg-chart{display:grid;grid-template-columns:minmax(0,1fr);width:100%;container:sg-chart / inline-size}
-.sg-chart-wrap{display:flex;align-items:stretch;gap:8px;width:100%}
-.sg-yaxis{display:flex;flex-direction:column;justify-content:space-between;padding:8px 0 6px;font-size:.6875rem;color:var(--dsw-alias-label-secondary);text-align:end;white-space:nowrap;flex:none;inline-size:max(var(--sg-axis-width),6ch)}
-.sg-plot{--sg-tip-width:150px;position:relative;flex:1;min-width:0;cursor:crosshair;touch-action:pan-y pinch-zoom}
-.sg-chart-svg{width:100%;height:200px;display:block;overflow:hidden}
+.sg-chart{display:grid;grid-template-columns:max-content minmax(0,1fr);grid-template-rows:minmax(var(--sg-plot-height),1fr) auto auto;column-gap:10px;inline-size:100%;container:sg-chart / inline-size}
+.sg-yaxis{display:grid;grid-template-columns:max-content;grid-template-rows:1fr;align-items:start;font-size:.75rem;color:var(--sg-muted);font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap}
+.sg-yaxis span{grid-area:1 / 1;position:relative;inset-block-start:var(--sg-y);transform:translateY(-50%)}
+.sg-plot{--sg-tip-width:150px;position:relative;min-inline-size:0;cursor:crosshair;touch-action:pan-y pinch-zoom}
+.sg-chart-svg{position:absolute;inset:0;inline-size:100%;block-size:100%;display:block;overflow:hidden}
 .sg-grid{stroke:var(--dsw-alias-border-l1);stroke-width:1;vector-effect:non-scaling-stroke}
 .sg-area-down{fill:var(--dsw-alias-brand-primary);opacity:.14}
 .sg-area-up{fill:var(--dsw-alias-state-success-primary);opacity:.12}
 .sg-line{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .sg-line-down{stroke:var(--dsw-alias-brand-primary)}
 .sg-line-up{stroke:var(--dsw-alias-state-success-primary)}
-.sg-crosshair{position:absolute;top:12px;bottom:8px;width:1px;background:var(--dsw-alias-border-l2);pointer-events:none}
+.sg-crosshair{position:absolute;width:1px;background:var(--dsw-alias-border-l2);pointer-events:none}
 .sg-hover-dot{position:absolute;width:8px;height:8px;border-radius:50%;border:2px solid var(--dsw-alias-bg-layer-1);transform:translate(-50%,-50%);pointer-events:none}
 .sg-hover-dot.is-down{background:var(--dsw-alias-brand-primary)}
 .sg-hover-dot.is-up{background:var(--dsw-alias-state-success-primary)}
 .sg-tooltip{position:absolute;top:8px;width:var(--sg-tip-width);max-inline-size:100%;min-inline-size:0;padding:6px 8px;border-radius:9px;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l2);box-shadow:0 4px 14px rgba(0,0,0,.16);font-size:.6875rem;pointer-events:none;z-index:10;display:flex;flex-direction:column;gap:3px;white-space:normal;overflow-wrap:anywhere}
 .sg-tip-row{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 6px}
 .sg-tip-lbl{display:inline-flex;align-items:center;gap:5px;color:var(--dsw-alias-label-secondary)}
-.sg-xaxis{display:flex;justify-content:space-between;gap:4px;margin-top:8px;padding-inline-start:calc(max(var(--sg-axis-width),6ch) + 8px);font-size:.6875rem;color:var(--dsw-alias-label-secondary);width:100%}
-.sg-xaxis .sg-tick{min-inline-size:0;text-align:center}
-.sg-xaxis .sg-tick:first-child{text-align:start}
-.sg-xaxis .sg-tick:last-child{text-align:end}
-.sg-chart-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:10px;font-size:.6875rem;color:var(--dsw-alias-label-secondary)}
-@container sg-chart (max-width:30rem){.sg-xaxis .sg-tick-odd:not(.sg-tick-edge){display:none}}
-@container sg-chart (max-width:16rem){.sg-xaxis .sg-tick:not(.sg-tick-edge):not(:first-child):not(:last-child){display:none}}
-.sg-empty{height:200px;display:flex;align-items:center;justify-content:center;color:var(--dsw-alias-label-secondary);font-size:13px;text-align:center;padding:0 12px}
+.sg-xaxis{grid-column:2;position:relative;min-block-size:1.125rem;margin-block-start:8px;font-size:.75rem;color:var(--sg-muted);font-variant-numeric:tabular-nums}
+.sg-tick{position:absolute;inset-block-start:0;white-space:nowrap;transform:translateX(-50%)}
+.sg-tick:first-child{transform:none}
+.sg-tick:last-child{transform:translateX(-100%)}
+.sg-chart-foot{grid-column:1 / -1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:10px;font-size:.6875rem;color:var(--dsw-alias-label-secondary)}
+.sg-trend-card .sg-empty{min-block-size:var(--sg-plot-height)}
+@container sg-chart (max-width:30rem){.sg-xaxis .sg-tick:not(.sg-tick-edge,.sg-tick-middle){display:none}}
+@container sg-chart (max-width:24rem){.sg-xaxis .sg-tick:not(.sg-tick-edge){display:none}}
+.sg-empty{min-block-size:6rem;display:flex;align-items:center;justify-content:center;color:var(--dsw-alias-label-secondary);font-size:13px;text-align:center;padding:0 12px}
 
-.sg-dev-list{display:flex;flex-direction:column;gap:4px}
-.sg-dev{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border-radius:10px;border:1px solid transparent;background:transparent;color:inherit;cursor:pointer;transition:background .15s,border-color .15s}
+.sg-dev-list{display:flex;flex-direction:column;gap:4px;max-block-size:20rem;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:3px}
+.sg-dev-list:focus-visible{outline-offset:0}
+.sg-dev{display:flex;align-items:center;flex:none;gap:8px;inline-size:100%;min-inline-size:0;text-align:left;padding:9px 10px;border-radius:10px;border:1px solid transparent;background:transparent;color:inherit;cursor:pointer;transition:background .15s,border-color .15s}
 .sg-dev:hover{background:var(--dsw-alias-bg-layer-2)}
-.sg-dev.is-sel{background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-border-l1)}
 .sg-dev-dot{width:7px;height:7px;border-radius:50%;background:var(--dsw-alias-state-idle-primary);flex:none}
 .sg-dev-dot.is-hot{background:var(--dsw-alias-state-success-primary)}
 .sg-dev-ico{color:var(--dsw-alias-label-secondary);flex:none}
 .sg-dev-main{display:flex;flex-direction:column;min-width:0;flex:1}
 .sg-dev-name{font-size:.8125rem;font-weight:650;overflow-wrap:anywhere}
-.sg-dev-sub{font-size:.6875rem;color:var(--dsw-alias-label-secondary)}
+.sg-dev-sub{overflow-wrap:anywhere;font-size:.75rem;color:var(--sg-muted)}
 .sg-dev-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;max-inline-size:40%}
-.sg-dev-speed{font-size:.6875rem;color:var(--dsw-alias-label-secondary);text-align:end}
-.sg-dev-speed.is-hot{color:var(--dsw-alias-label-primary);font-weight:600}
-.sg-dev-bar{width:54px;height:5px;border-radius:4px;background:var(--dsw-alias-bg-layer-2);overflow:hidden;flex:none}
+.sg-dev-speed{font-size:.75rem;color:var(--sg-text);text-align:end}
+.sg-dev-speed.is-hot{font-weight:600}
+.sg-dev-measure{font-size:.75rem;line-height:1.25;color:var(--sg-muted);text-align:end}
+.sg-dev-bar{width:54px;max-inline-size:100%;height:5px;border-radius:4px;background:var(--dsw-alias-bg-layer-2);overflow:hidden;flex:none}
 .sg-dev-bar-fill{display:block;height:100%;border-radius:4px;background:var(--dsw-alias-brand-primary)}
-.sg-dev-foot{margin-top:12px;padding-top:11px;border-top:1px solid var(--dsw-alias-border-l1);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:12px}
-.sg-dev-foot b{font-weight:650}
+.sg-dev-foot{margin-block-start:10px;padding-block-start:10px;border-top:1px solid var(--sg-border);display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.sg-dev-foot-name{flex:1 1 8rem;font-weight:650;min-inline-size:0}
+.sg-dev-summary{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:4px 14px}
+.sg-dev-summary b{color:var(--sg-text);font-weight:650}
 
 .sg-kv{display:flex;flex-direction:column;gap:2px}
 .sg-kv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:13px}
@@ -1027,9 +1045,9 @@ window.__ModuleLoader__.load({
 
 .sg-node{margin-bottom:13px}
 .sg-node:last-child{margin-bottom:0}
-.sg-node-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12px}
-.sg-node-name{font-weight:600}
-.sg-node-ms{color:var(--dsw-alias-label-secondary)}
+.sg-node-top{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;margin-block-end:6px;font-size:.75rem}
+.sg-node-name{flex:1 1 8rem;min-inline-size:0;font-weight:600}
+.sg-node-ms{flex:0 1 auto;min-inline-size:0;margin-inline-start:auto;text-align:end;color:var(--sg-text)}
 .sg-track{height:6px;border-radius:4px;background:var(--dsw-alias-bg-layer-2);overflow:hidden}
 .sg-track-fill{display:block;height:100%;border-radius:4px;background:currentColor}
 
@@ -1042,7 +1060,8 @@ window.__ModuleLoader__.load({
 .sg-event.is-expanded .sg-event-dot{margin-top:5px}
 .sg-event-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
 .sg-event-txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dsw-alias-label-primary)}
-.sg-event.is-expanded .sg-event-txt{white-space:normal;overflow:visible;word-break:break-word}
+.sg-event.is-expanded .sg-event-txt{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.sg-event[aria-expanded=true]>.sg-ic{rotate:180deg}
 .sg-event-count{flex:none;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary)}
 .sg-event-time{flex:none;color:var(--dsw-alias-label-secondary);font-size:11px}
 
@@ -1062,7 +1081,7 @@ window.__ModuleLoader__.load({
 .sg-btn.primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--sg-primary-fg)}
 .sg-btn.danger{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}
 .sg-btn.sm{padding:5px 10px;font-size:.75rem}
-.sg-btn:disabled,.sg-icon-btn:disabled,.sg-active-chip:disabled{opacity:.6;cursor:not-allowed}
+.sg-btn:disabled,.sg-icon-btn:disabled,.sg-active-chip[aria-disabled=true]{opacity:.6;cursor:not-allowed}
 .sg-input,.sg-select{width:100%;max-inline-size:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-size:.875rem}
 .sg-input:focus,.sg-select:focus{border-color:var(--dsw-alias-brand-primary)}
 .sg-select-sm{width:auto;min-inline-size:min(7rem,100%)}
@@ -1072,8 +1091,8 @@ window.__ModuleLoader__.load({
 .sg-form-ca{margin-top:12px}
 .sg-form-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
 .sg-seg{display:inline-flex;gap:3px;padding:3px;border-radius:10px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);flex-wrap:wrap;max-inline-size:100%}
-.sg-seg button{padding:6px 12px;border-radius:7px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font-size:.8125rem;font-weight:600;cursor:pointer}
-.sg-seg button.is-active{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);box-shadow:inset 0 -2px var(--dsw-alias-brand-primary)}
+.sg-seg button{padding:6px 12px;border-radius:var(--sg-control-radius);border:0;background:transparent;color:var(--sg-muted);font-size:.8125rem;font-weight:600;cursor:pointer}
+.sg-seg button:hover:not([aria-pressed=true]){color:var(--sg-text);background:var(--sg-surface)}
 .sg-switch{inline-size:44px;block-size:44px;border-radius:9px;border:0;background:none;position:relative;cursor:pointer;flex:none;padding:0}
 .sg-switch::before{content:"";position:absolute;inset:11px 3px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2)}
 .sg-switch.is-on::before{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}
@@ -1098,9 +1117,6 @@ window.__ModuleLoader__.load({
 @media(any-pointer:coarse){.sg-inner{--sg-target:44px;--sg-inline-target:44px}.sg-input,.sg-select{font-size:1rem}}
 
 /* Devices */
-.sg-strip-item{padding:var(--sg-card-pad,16px);display:flex;flex-direction:column;gap:4px}
-.sg-strip-label{font-size:.75rem;font-weight:600;color:var(--dsw-alias-label-secondary)}
-.sg-strip-value{font-size:1.3125rem;font-weight:700;line-height:1.2}
 .sg-metrics>:nth-child(4),.sg-strip>:nth-child(4){grid-column:span var(--sg-fourth-stat-span,var(--sg-stat-span,1))}
 .sg-metrics>:nth-child(5),.sg-strip>:nth-child(5){grid-column:span var(--sg-fifth-stat-span,var(--sg-stat-span,1))}
 .sg-conn-list{display:grid;grid-template-columns:repeat(var(--sg-conn-cols,2),minmax(0,1fr));gap:var(--sg-gap)}
@@ -1119,15 +1135,16 @@ window.__ModuleLoader__.load({
 .sg-conn-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-block-start:auto;padding-block-start:14px}
 
 /* Diagnostic rows stay native at wide widths and show labels on narrow cards. */
-.sg-table-wrap{width:100%;min-inline-size:0;max-block-size:min(32rem,62vh);max-block-size:min(32rem,62dvh);overflow:auto;container:sg-table / inline-size}
+.sg-table-wrap{inline-size:100%;min-inline-size:0;overscroll-behavior:contain;max-block-size:min(32rem,62vh);max-block-size:min(32rem,62dvh);overflow:auto;container:sg-table / inline-size}
 table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:.8125rem;min-inline-size:30rem}
 .sg-diag-tbl thead{position:sticky;inset-block-start:0;z-index:1;background:var(--dsw-alias-bg-layer-2)}
 .sg-diag-tbl th,.sg-diag-tbl td{padding:8px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);text-align:start}
 .sg-diag-tbl th{color:var(--dsw-alias-label-secondary);font-weight:650}
 .sg-diag-tbl td{vertical-align:middle;overflow-wrap:anywhere}
-.sg-diag-tbl td[role=rowheader]{position:sticky;inset-inline-start:0;background:var(--dsw-alias-bg-layer-1)}
+.sg-diag-tbl [role=rowheader]{position:sticky;inset-inline-start:0;background:var(--dsw-alias-bg-layer-1)}
 .sg-diag-tbl tbody tr:last-child>*{border-bottom:0}
 .sg-req-target{max-inline-size:24rem;overflow-wrap:anywhere}
+.sg-requests-card .sg-table-wrap{border:1px solid var(--sg-border);border-radius:var(--sg-control-radius)}
 .sg-pill-ok{color:var(--dsw-alias-state-success-primary);font-weight:650}
 .sg-pill-fail{color:var(--dsw-alias-state-error-primary);font-weight:650}
 .sg-pill-warn{color:var(--dsw-alias-state-warn-primary);font-weight:650}
@@ -1140,28 +1157,28 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
 .sg-diag-detail-body{display:grid;gap:4px;padding:10px 12px;border-radius:9px;background:var(--dsw-alias-bg-layer-2)}
 .sg-diag-message{overflow-wrap:anywhere}
 @container sg-table (max-width:34rem){
-  table.sg-diag-tbl[role=table],.sg-diag-tbl[role=table] :is(tbody,tr,td){display:block}
+  table.sg-diag-tbl[role=table],.sg-diag-tbl[role=table] :is(tbody,tr,td,th[scope=row]){display:block}
   table.sg-diag-tbl[role=table]{min-inline-size:0}
   .sg-diag-tbl[role=table] thead{display:none}
   .sg-diag-tbl[role=table] tbody tr{margin-block-end:8px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px}
   .sg-diag-tbl[role=table] tbody tr:last-child{margin-block-end:0}
   .sg-diag-tbl[role=table] tbody tr>*:last-child{border-bottom:0}
-  .sg-diag-tbl[role=table] tbody tr>td[data-label]{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;align-items:center;max-inline-size:none}
-  .sg-diag-tbl[role=table] td[data-label]::before{content:attr(data-label);font-family:system-ui,sans-serif;font-weight:600;color:var(--dsw-alias-label-secondary)}
-  .sg-diag-tbl[role=table] td[role=rowheader]{position:static;background:var(--dsw-alias-bg-layer-2);border-radius:9px 9px 0 0}
+  .sg-diag-tbl[role=table] tbody tr>[data-label]{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;align-items:center;max-inline-size:none}
+  .sg-diag-tbl[role=table] [data-label]::before{content:attr(data-label);font-family:system-ui,sans-serif;font-weight:600;color:var(--dsw-alias-label-secondary)}
+  .sg-diag-tbl[role=table] [role=rowheader]{position:static;background:var(--dsw-alias-bg-layer-2);border-radius:9px 9px 0 0}
   .sg-diag-tbl .sg-diag-detail>td{padding:4px}
 }
 @supports not (container-type:inline-size){
   @media(max-width:42rem){
-    table.sg-diag-tbl[role=table],.sg-diag-tbl[role=table] :is(tbody,tr,td){display:block}
+    table.sg-diag-tbl[role=table],.sg-diag-tbl[role=table] :is(tbody,tr,td,th[scope=row]){display:block}
     table.sg-diag-tbl[role=table]{min-inline-size:0}
     .sg-diag-tbl[role=table] thead{display:none}
     .sg-diag-tbl[role=table] tbody tr{margin-block-end:8px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px}
     .sg-diag-tbl[role=table] tbody tr:last-child{margin-block-end:0}
     .sg-diag-tbl[role=table] tbody tr>*:last-child{border-bottom:0}
-    .sg-diag-tbl[role=table] tbody tr>td[data-label]{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;align-items:center;max-inline-size:none}
-    .sg-diag-tbl[role=table] td[data-label]::before{content:attr(data-label);font-family:system-ui,sans-serif;font-weight:600;color:var(--dsw-alias-label-secondary)}
-    .sg-diag-tbl[role=table] td[role=rowheader]{position:static;background:var(--dsw-alias-bg-layer-2);border-radius:9px 9px 0 0}
+    .sg-diag-tbl[role=table] tbody tr>[data-label]{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;align-items:center;max-inline-size:none}
+    .sg-diag-tbl[role=table] [data-label]::before{content:attr(data-label);font-family:system-ui,sans-serif;font-weight:600;color:var(--dsw-alias-label-secondary)}
+    .sg-diag-tbl[role=table] [role=rowheader]{position:static;background:var(--dsw-alias-bg-layer-2);border-radius:9px 9px 0 0}
     .sg-diag-tbl .sg-diag-detail>td{padding:4px}
   }
 }
@@ -1175,22 +1192,31 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
   box-shadow:0 0 32px rgba(0,0,0,.22);overflow:auto;overscroll-behavior:contain;
   --sg-drawer-pad:20px;--sg-target:44px;
 }
-.sg-detail-drawer[open]{display:flex;flex-direction:column}
+.sg-detail-drawer[open]{display:flex;flex-direction:column;container:sg-detail / inline-size}
 .sg-detail-drawer::backdrop{background:rgba(0,0,0,.48);overflow:hidden;overscroll-behavior:contain}
 .sg-detail-head,.sg-detail-tools,.sg-detail-body,.sg-detail-pages{padding-inline:var(--sg-drawer-pad);min-inline-size:0}
 .sg-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding-block:16px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.sg-detail-head,.sg-detail-tools,.sg-detail-pages{flex:none}
+.sg-detail-head>div{min-inline-size:0}
+.sg-detail-head h2,.sg-detail-head p,.sg-detail-item h3{overflow-wrap:anywhere}
 .sg-detail-head h2{font-size:1.25rem;line-height:1.3;margin:0;font-weight:700}
 .sg-detail-head p{margin:4px 0 0}
-.sg-detail-head .sg-icon-btn{font-size:1.25rem;line-height:1}
+.sg-detail-head .sg-icon-btn{flex:none;font-size:1.25rem;line-height:1}
 .sg-detail-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-block:10px;border-bottom:1px solid var(--dsw-alias-border-l1)}
 .sg-detail-tools .sg-input{flex:1 1 12rem;min-inline-size:0}
 .sg-detail-tools .sg-select{flex:0 1 auto}
-.sg-detail-body{flex:1;min-block-size:6rem;overflow:auto;overscroll-behavior:contain;padding-block:12px 16px;display:flex;flex-direction:column;gap:10px}
+.sg-detail-body{flex:1;min-block-size:4rem;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding-block:12px 16px;display:flex;flex-direction:column;gap:10px}
 .sg-detail-body>.sg-notice,.sg-detail-body>p{margin:0}
-.sg-detail-item{border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:12px;background:var(--dsw-alias-bg-base)}
+.sg-detail-item{flex:none;min-inline-size:0;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:12px;background:var(--dsw-alias-bg-base)}
 .sg-detail-item h3{margin:0;font-size:.9375rem;line-height:1.35;font-weight:700}
 .sg-detail-item>.sg-btn{margin-block-start:10px}
-.sg-detail-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px 10px;margin:8px 0 0;font-size:.8125rem}
+.sg-detail-fields{margin:10px 0 0;font-size:var(--sg-caption)}
+.sg-detail-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:4px 12px;border-block-start:1px solid var(--sg-border);padding-block:7px;align-items:baseline}
+.sg-detail-field:last-child{padding-block-end:0}
+@container sg-detail (max-width:27rem){
+  .sg-detail-field{grid-template-columns:minmax(0,1fr);gap:2px}
+  .sg-detail-tools .sg-select{flex:1 1 12rem}
+}
 .sg-detail-fields dt{color:var(--dsw-alias-label-secondary)}
 .sg-detail-fields dd{margin:0;min-inline-size:0;overflow-wrap:anywhere;white-space:pre-wrap}
 .sg-detail-pages{display:flex;align-items:center;justify-content:flex-end;gap:8px 12px;flex-wrap:wrap;padding-block:10px;border-top:1px solid var(--dsw-alias-border-l1)}
@@ -1207,18 +1233,19 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
 
 /* Panel breakpoints follow available space in the host. */
 @container sg-panel (min-width:65.001rem){
-  .sg-inner{--sg-edge:28px;--sg-gap:16px;--sg-card-pad:20px;padding-block-start:28px}
+  .sg-inner{--sg-edge:24px;--sg-card-pad:20px}
 }
 @container sg-panel (max-width:65rem){
   .sg-inner{--sg-stat-columns:6;--sg-stat-span:2;--sg-fourth-stat-span:3;--sg-fifth-stat-span:3;--sg-bottom-cols:2;--sg-bottom-last:1 / -1}
 }
-@container sg-panel (max-width:54rem){.sg-inner{--sg-main-cols:minmax(0,1fr)}}
+@container sg-panel (max-width:54rem){.sg-inner{--sg-main-cols:1;--sg-trend-span:1}}
 @container sg-panel (max-width:42rem){
-  .sg-inner{--sg-stat-columns:2;--sg-stat-span:1;--sg-fourth-stat-span:1;--sg-fifth-stat-span:2;--sg-bottom-cols:1;--sg-conn-cols:1;--sg-form-cols:1;--sg-edge:12px;--sg-gap:12px;--sg-card-pad:13px;--sg-target:44px;--sg-inline-target:44px;--sg-axis-width:46px;padding-block-start:16px}
-  .sg-tabbar{gap:8px;margin-block:14px 16px}
-  .sg-tabs,.sg-switcher{inline-size:100%}
+  .sg-inner{--sg-stat-columns:2;--sg-stat-span:1;--sg-fourth-stat-span:1;--sg-fifth-stat-span:2;--sg-bottom-cols:1;--sg-conn-cols:1;--sg-form-cols:1;--sg-edge:12px;--sg-gap:12px;--sg-card-pad:12px;--sg-target:44px;--sg-inline-target:44px;padding-block-start:16px}
+  .sg-header{grid-template-columns:minmax(0,1fr)}
+  .sg-head-right{justify-content:flex-start}
+  .sg-live-updated{margin-inline-start:0}
+  .sg-tabs,.sg-switcher{inline-size:100%;max-inline-size:100%}
   .sg-tab{flex:1;min-inline-size:0;padding-inline:7px}
-  .sg-tabbar-sp{display:none}
   .sg-active-chip{inline-size:100%;border-radius:10px}
   .sg-popover{max-inline-size:100%}
   .sg-input,.sg-select{font-size:1rem}
@@ -1229,25 +1256,26 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
   .sg-tab{flex-basis:100%}
 }
 @supports not (container-type:inline-size){
-  @media(min-width:65.001rem){.sg-inner{--sg-edge:28px;--sg-gap:16px;--sg-card-pad:20px;padding-block-start:28px}}
-  @media(max-width:65rem){.sg-inner{--sg-stat-columns:6;--sg-stat-span:2;--sg-fourth-stat-span:3;--sg-fifth-stat-span:3;--sg-bottom-cols:2;--sg-bottom-last:1 / -1}}
-  @media(max-width:54rem){.sg-inner{--sg-main-cols:minmax(0,1fr)}}
+  @media(min-width:65.001rem){.sg-inner{--sg-edge:24px;--sg-card-pad:20px}}
+  @media(max-width:65rem){.sg-inner{--sg-main-cols:2;--sg-trend-span:1;--sg-stat-columns:6;--sg-stat-span:2;--sg-fourth-stat-span:3;--sg-fifth-stat-span:3;--sg-bottom-cols:2;--sg-bottom-last:1 / -1}}
+  @media(max-width:54rem){.sg-inner{--sg-main-cols:1;--sg-trend-span:1}}
   @media(max-width:42rem){
-    .sg-inner{--sg-stat-columns:2;--sg-stat-span:1;--sg-fourth-stat-span:1;--sg-fifth-stat-span:2;--sg-bottom-cols:1;--sg-conn-cols:1;--sg-form-cols:1;--sg-edge:12px;--sg-gap:12px;--sg-card-pad:13px;--sg-target:44px;--sg-inline-target:44px;--sg-axis-width:46px;padding-block-start:16px}
-    .sg-tabbar{gap:8px;margin-block:14px 16px}
-    .sg-tabs,.sg-switcher{inline-size:100%}
+    .sg-inner{--sg-stat-columns:2;--sg-stat-span:1;--sg-fourth-stat-span:1;--sg-fifth-stat-span:2;--sg-bottom-cols:1;--sg-conn-cols:1;--sg-form-cols:1;--sg-edge:12px;--sg-gap:12px;--sg-card-pad:12px;--sg-target:44px;--sg-inline-target:44px;padding-block-start:16px}
+    .sg-header{grid-template-columns:minmax(0,1fr)}
+    .sg-head-right{justify-content:flex-start}
+    .sg-live-updated{margin-inline-start:0}
+    .sg-tabs,.sg-switcher{inline-size:100%;max-inline-size:100%}
     .sg-tab{flex:1;min-inline-size:0;padding-inline:7px}
-    .sg-tabbar-sp{display:none}
     .sg-active-chip{inline-size:100%;border-radius:10px}
     .sg-popover{max-inline-size:100%}
     .sg-input,.sg-select{font-size:1rem}
     .sg-settings-connection{justify-content:flex-start;text-align:start}
-    .sg-xaxis .sg-tick-odd:not(.sg-tick-edge){display:none}
+    .sg-xaxis .sg-tick:not(.sg-tick-edge,.sg-tick-middle){display:none}
   }
+  @media(max-width:27rem){.sg-xaxis .sg-tick:not(.sg-tick-edge){display:none}}
   @media(max-width:19rem){
     .sg-inner{--sg-stat-columns:1;--sg-fifth-stat-span:1}
     .sg-tab{flex-basis:100%}
-    .sg-xaxis .sg-tick:not(.sg-tick-edge):not(:first-child):not(:last-child){display:none}
   }
 }
 @media(prefers-reduced-motion:reduce){.sg-root *{animation:none!important;transition:none!important}}
@@ -1380,56 +1408,59 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
           };
           const ticks = tickLabels(chart.labels, 6);
           return h('div', { className: 'sg-chart' },
-            h('div', { className: 'sg-chart-wrap' },
-              h('div', { className: 'sg-yaxis sg-mono', 'aria-hidden': true },
-                h('span', null, fmtBytesStr(MAX, true)),
-                h('span', null, fmtBytesStr(MAX / 2, true)),
-                h('span', null, '0 B/s')),
-              h('div', {
-                className: 'sg-plot',
-                role: n ? 'slider' : undefined,
-                tabIndex: n ? 0 : undefined,
-                'aria-label': n ? t('chart.title') : undefined,
-                'aria-description': n ? t('chart.keyboard') : undefined,
-                'aria-valuemin': n ? 1 : undefined,
-                'aria-valuemax': n || undefined,
-                'aria-valuenow': n ? sampleIdx + 1 : undefined,
-                'aria-valuetext': sampleText,
-                onFocus: n ? function () { setHoverIdx(function (i) { return Math.max(0, i); }); } : undefined,
-                onBlur: function () { setHoverIdx(-1); },
-                onKeyDown: n ? onKey : undefined,
-                onPointerDown: function (e) {
-                  if (n && e.isPrimary && e.pointerType !== 'mouse') e.currentTarget.focus({ preventScroll: true });
-                  pickPointerSample(e);
-                },
-                onPointerMove: function (e) {
-                  if (e.pointerType === 'mouse' || e.buttons > 0) pickPointerSample(e);
-                },
-                onPointerLeave: function (e) {
-                  if (e.pointerType === 'mouse' && !e.currentTarget.matches(':focus-visible')) setHoverIdx(-1);
-                },
-                onPointerCancel: function (e) { if (e.isPrimary) setHoverIdx(-1); }
+            h('div', { className: 'sg-yaxis sg-mono', 'aria-hidden': true },
+              [MAX, MAX / 2, 0].map(function (value) {
+                return h('span', { key: value, style: { '--sg-y': (Y(value) / H * 100) + '%' } }, fmtBytesStr(value, true));
+              })),
+            h('div', {
+              className: 'sg-plot',
+              role: n ? 'slider' : undefined,
+              tabIndex: n ? 0 : undefined,
+              'aria-label': n ? t('chart.title') : undefined,
+              'aria-description': n ? t('chart.keyboard') : undefined,
+              'aria-valuemin': n ? 1 : undefined,
+              'aria-valuemax': n || undefined,
+              'aria-valuenow': n ? sampleIdx + 1 : undefined,
+              'aria-valuetext': sampleText,
+              onFocus: n ? function () { setHoverIdx(function (i) { return Math.max(0, i); }); } : undefined,
+              onBlur: function () { setHoverIdx(-1); },
+              onKeyDown: n ? onKey : undefined,
+              onPointerDown: function (e) {
+                if (n && e.isPrimary && e.pointerType !== 'mouse') e.currentTarget.focus({ preventScroll: true });
+                pickPointerSample(e);
               },
-                h('svg', { viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', className: 'sg-chart-svg', 'aria-hidden': true },
-                  grids,
-                  showDown ? h('path', { key: 'ad', d: area(chart.down), className: 'sg-area-down' }) : null,
-                  showUp ? h('path', { key: 'au', d: area(chart.up), className: 'sg-area-up' }) : null,
-                  showDown ? h('path', { key: 'ld', d: line(chart.down), className: 'sg-line sg-line-down' }) : null,
-                  showUp ? h('path', { key: 'lu', d: line(chart.up), className: 'sg-line sg-line-up' }) : null),
-                hi >= 0 ? h('div', { className: 'sg-crosshair', style: { left: hiPct + '%' } }) : null,
-                hi >= 0 && showDown ? h('div', { className: 'sg-hover-dot is-down', style: { left: hiPct + '%', top: (Y(chart.down[hi]) / H * 100) + '%' } }) : null,
-                hi >= 0 && showUp ? h('div', { className: 'sg-hover-dot is-up', style: { left: hiPct + '%', top: (Y(chart.up[hi]) / H * 100) + '%' } }) : null,
-                hi >= 0 ? h('div', { className: 'sg-tooltip sg-mono', style: tipStyle, 'aria-hidden': true },
-                  h('div', { className: 'sg-sub' }, chart.labels[hi] || ''),
-                  showDown ? h('div', { className: 'sg-tip-row' },
-                    h('span', { className: 'sg-tip-lbl sg-tone-brand' }, h('span', { className: 'sg-legend-dot' }), t('chart.down')),
-                    h('b', null, fmtBytesStr(chart.down[hi], true))) : null,
-                  showUp ? h('div', { className: 'sg-tip-row' },
-                    h('span', { className: 'sg-tip-lbl sg-tone-success' }, h('span', { className: 'sg-legend-dot' }), t('chart.up')),
-                    h('b', null, fmtBytesStr(chart.up[hi], true))) : null) : null)),
+              onPointerMove: function (e) {
+                if (e.pointerType === 'mouse' || e.buttons > 0) pickPointerSample(e);
+              },
+              onPointerLeave: function (e) {
+                if (e.pointerType === 'mouse' && !e.currentTarget.matches(':focus-visible')) setHoverIdx(-1);
+              },
+              onPointerCancel: function (e) { if (e.isPrimary) setHoverIdx(-1); }
+            },
+              h('svg', { viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', className: 'sg-chart-svg', 'aria-hidden': true },
+                grids,
+                showDown ? h('path', { key: 'ad', d: area(chart.down), className: 'sg-area-down' }) : null,
+                showUp ? h('path', { key: 'au', d: area(chart.up), className: 'sg-area-up' }) : null,
+                showDown ? h('path', { key: 'ld', d: line(chart.down), className: 'sg-line sg-line-down' }) : null,
+                showUp ? h('path', { key: 'lu', d: line(chart.up), className: 'sg-line sg-line-up' }) : null),
+              hi >= 0 ? h('div', { className: 'sg-crosshair', style: { left: hiPct + '%', top: (TOP / H * 100) + '%', bottom: (BOT / H * 100) + '%' } }) : null,
+              hi >= 0 && showDown ? h('div', { className: 'sg-hover-dot is-down', style: { left: hiPct + '%', top: (Y(chart.down[hi]) / H * 100) + '%' } }) : null,
+              hi >= 0 && showUp ? h('div', { className: 'sg-hover-dot is-up', style: { left: hiPct + '%', top: (Y(chart.up[hi]) / H * 100) + '%' } }) : null,
+              hi >= 0 ? h('div', { className: 'sg-tooltip sg-mono', style: tipStyle, 'aria-hidden': true },
+                h('div', { className: 'sg-sub' }, chart.labels[hi] || ''),
+                showDown ? h('div', { className: 'sg-tip-row' },
+                  h('span', { className: 'sg-tip-lbl sg-tone-brand' }, h('span', { className: 'sg-legend-dot' }), t('chart.down')),
+                  h('b', null, fmtBytesStr(chart.down[hi], true))) : null,
+                showUp ? h('div', { className: 'sg-tip-row' },
+                  h('span', { className: 'sg-tip-lbl sg-tone-success' }, h('span', { className: 'sg-legend-dot' }), t('chart.up')),
+                  h('b', null, fmtBytesStr(chart.up[hi], true))) : null) : null),
             h('div', { className: 'sg-xaxis' }, ticks.map(function (tick, i) {
               const edge = i === 0 || i === ticks.length - 1;
-              return h('span', { key: i, className: 'sg-mono sg-tick' + (edge ? ' sg-tick-edge' : tick.odd ? ' sg-tick-odd' : '') }, tick.label);
+              const middle = i === Math.floor((ticks.length - 1) / 2);
+              return h('span', {
+                key: i, className: 'sg-mono sg-tick' + (edge ? ' sg-tick-edge' : middle ? ' sg-tick-middle' : ''),
+                style: { left: tick.position + '%' }
+              }, tick.label);
             })),
             h('div', { className: 'sg-chart-foot' },
               h('span', { className: 'sg-sub' }, t('chart.sampled')),
@@ -1441,20 +1472,21 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
               h('span', { className: 'sg-ico-tile ' + o.tone }, I(o.icon, 15)),
               h('span', { className: 'sg-metric-label' }, t(o.label))),
             h('div', { className: 'sg-metric-row' },
-              h('div', null,
+              h('div', { className: 'sg-metric-value' },
                 h('span', { className: 'sg-num sg-metric-num' }, o.value),
                 o.unit ? h('span', { className: 'sg-unit' }, o.unit) : null),
               o.sub ? h('span', { className: 'sg-sub' }, o.sub) : null),
-            o.spark && o.spark.length > 1 ? Sparkline(o.spark, o.tone) : null,
-            o.foot ? h('div', { className: 'sg-spark-ph' }, o.foot) : null);
+            (o.foot || (o.spark && o.spark.length > 1)) ? h('div', { className: 'sg-metric-foot' },
+              o.spark && o.spark.length > 1 ? Sparkline(o.spark, o.tone) : null,
+              o.foot ? h('div', null, o.foot) : null) : null);
         }
         function Legend(items) {
           return h('div', { className: 'sg-legend' }, items.map(function (it) {
             return h('button', {
               key: it.key, type: 'button',
-              className: 'sg-legend-btn ' + it.tone + (it.on ? '' : ' is-off'),
+              className: 'sg-legend-btn' + (it.on ? '' : ' is-off'),
               onClick: it.toggle, 'aria-pressed': it.on ? 'true' : 'false'
-            }, h('span', { className: 'sg-legend-dot' }), t(it.label));
+            }, h('span', { className: 'sg-legend-dot ' + it.tone }), h('span', null, t(it.label)));
           }));
         }
         function kv(icon, label, value, mono) {
@@ -1480,7 +1512,6 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
             const active = value === o.v;
             return h('button', {
               key: o.v, type: 'button',
-              className: active ? 'is-active' : '',
               'aria-pressed': active ? 'true' : 'false',
               onClick: function () { onChange(o.v); }
             }, t(o.l));
@@ -1534,6 +1565,7 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
 
         function DetailDrawer({ detail, onClose }) {
           const dialogRef = useRef(null);
+          const bodyRef = useRef(null);
           const [query, setQuery] = useState('');
           const [filter, setFilter] = useState(detail.filter || 'all');
           const [offset, setOffset] = useState(0);
@@ -1583,7 +1615,7 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
 
           const changeOffset = function (next) {
             setOffset(next);
-            dialogRef.current.querySelector('.sg-detail-body').scrollTop = 0;
+            if (bodyRef.current) bodyRef.current.scrollTop = 0;
           };
           const renderItem = function (row, index) {
             const fields = Object.entries(row.fields || {});
@@ -1594,7 +1626,7 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
               h('h3', null, row.title),
               fields.length ? h('dl', { className: 'sg-detail-fields' }, fields.map(function ([key, value]) {
                 const label = t('detail.' + key);
-                return h(React.Fragment, { key }, h('dt', null, label === 'detail.' + key ? key : label), h('dd', null, detailValue(key, value)));
+                return h('div', { key, className: 'sg-detail-field' }, h('dt', null, label === 'detail.' + key ? key : label), h('dd', null, detailValue(key, value)));
               })) : null,
               row.action || null,
               detail.id != null || localItems || detail.kind === 'requests' ? Btn({ label: t('detail.copy'), sm: true, onClick: async function () {
@@ -1621,7 +1653,7 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
                 onChange: function (e) { setQuery(e.target.value); setPreviousOffsets([]); changeOffset(0); } }),
               options ? h('select', { className: 'sg-select sg-select-sm', 'aria-label': t('detail.filter'), value: filter, onChange: function (e) { setFilter(e.target.value); setPreviousOffsets([]); changeOffset(0); } },
                 ['all'].concat(options).map(function (value) { return h('option', { key: value, value }, t('detail.' + value)); })) : null) : null,
-            h('div', { className: 'sg-detail-body', 'aria-busy': !localItems && !current },
+            h('div', { ref: bodyRef, className: 'sg-detail-body', role: 'region', tabIndex: 0, 'aria-labelledby': 'sg-detail-title', 'aria-busy': !localItems && !current },
               !localItems && !current ? h('p', { role: 'status' }, t('st.loading')) : null,
               body && !body.ok ? h('div', { className: 'sg-notice is-danger', role: 'alert' }, tCode(body, 'status.unavailable'), ' ',
                 Btn({ label: t('action.retry'), sm: true, onClick: function () { setReload(reload + 1); } })) : null,
@@ -1632,11 +1664,13 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
               copyStatus ? h('span', { role: 'status', className: 'sg-sub' }, t('detail.' + copyStatus)) : null,
               body && body.ok && (offset > 0 || body.total > rows.length) ? h(React.Fragment, null,
                 Btn({ label: t('detail.previous'), sm: true, disabled: previousOffsets.length === 0, onClick: function () {
+                  bodyRef.current?.focus({ preventScroll: true });
                   changeOffset(previousOffsets[previousOffsets.length - 1]);
                   setPreviousOffsets(previousOffsets.slice(0, -1));
                 } }),
                 h('span', { className: 'sg-sub' }, (rows.length ? offset + 1 : 0) + '–' + (rows.length ? offset + rows.length : 0) + ' / ' + body.total),
                 Btn({ label: t('detail.next'), sm: true, disabled: !rows.length || offset + rows.length >= body.total, onClick: function () {
+                  bodyRef.current?.focus({ preventScroll: true });
                   setPreviousOffsets(previousOffsets.concat(offset));
                   changeOffset(offset + rows.length);
                 } })) : null));
@@ -1667,10 +1701,17 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
             const text = label || t('detail.open');
             return h('button', { type: 'button', className: 'sg-metric-link', 'aria-haspopup': 'dialog',
               'aria-label': t(detailTitles[kind]) + ' · ' + text,
-              onClick: function (e) { props.openDetail(kind, e.currentTarget, options); } }, text, I('chevronDown', 12));
+              onClick: function (e) { props.openDetail(kind, e.currentTarget, options); } }, h('span', null, text), I('chevronDown', 12));
           };
           const [expandedEvents, setExpandedEvents] = useState({});
           const [showRequests, setShowRequests] = useState(false);
+          const requestToggle = useRef(null);
+          const requestHeading = useRef(null);
+          useEffect(function () { if (showRequests) requestHeading.current?.focus(); }, [showRequests]);
+          const closeRequests = function () {
+            setShowRequests(false);
+            requestToggle.current?.focus();
+          };
           const state = store.get();
           const p = prefs.get();
           const s = state.snap;
@@ -1703,9 +1744,9 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
           const sess = s ? fmtBytes(s.session, false) : { value: '—', unit: '' };
           const reqFoot = s
             ? h('button', {
-                type: 'button', className: 'sg-metric-link',
+                type: 'button', className: 'sg-metric-link', ref: requestToggle, 'aria-controls': 'sg-recent-requests',
                 'aria-expanded': showRequests ? 'true' : 'false',
-                onClick: function () { setShowRequests(function (v) { return !v; }); }
+                onClick: showRequests ? closeRequests : function () { setShowRequests(true); }
               }, t(showRequests ? 'requests.hide' : 'requests.show'))
             : null;
           const metrics = [
@@ -1742,24 +1783,25 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
                   h('span', { className: 'sg-error-txt' }, t('status.error') + ' · ' + errMsg + (state.updated ? ' · ' + t('status.stale') + ' ' + fmtTime(state.updated) : '')),
                   h('button', { type: 'button', className: 'sg-retry', onClick: onRefresh }, t('action.retry')))
               : h('div', { className: 'sg-livebar' },
-                  h('span', { className: 'sg-dot-live' + (state.status === 'ok' && !p.paused ? ' is-live' : '') }),
-                  h('span', { className: 'sg-live-txt' }, p.paused ? t('status.paused') : state.status === 'loading' ? t('status.loading') : t('status.online')),
-                  active ? h('span', { className: 'sg-sub' }, t('status.via') + ' · ' + connName(active)) : null,
-                  h('span', { className: 'sg-live-sp' }),
-                  state.updated ? h('span', { className: 'sg-sub sg-mono' }, t('status.updated') + ' ' + fmtTime(state.updated)) : null),
+                  h('div', { className: 'sg-live-summary' },
+                    h('span', { className: 'sg-live-state' },
+                      h('span', { className: 'sg-dot-live' + (state.status === 'ok' && !p.paused ? ' is-live' : '') }),
+                      h('span', { className: 'sg-live-txt' }, p.paused ? t('status.paused') : state.status === 'loading' ? t('status.loading') : t('status.online'))),
+                    active ? h('span', { className: 'sg-sub' }, t('status.via') + ' · ' + connName(active)) : null),
+                  state.updated ? h('span', { className: 'sg-sub sg-mono sg-live-updated' }, t('status.updated') + ' ' + fmtTime(state.updated)) : null),
 
             h('div', { className: 'sg-metrics' }, metrics.map(function (m, i) {
               return h(MetricCard, Object.assign({ key: i }, m));
             })),
 
             showRequests
-              ? h('div', { className: 'sg-card' },
+              ? h('section', { className: 'sg-card sg-requests-card', id: 'sg-recent-requests', 'aria-labelledby': 'sg-requests-heading' },
                   h('div', { className: 'sg-card-h' },
-                    h('h2', { className: 'sg-card-t' }, I('link', 16), t('requests.title')),
+                    h('h2', { className: 'sg-card-t', id: 'sg-requests-heading', tabIndex: -1, ref: requestHeading }, I('link', 16), t('requests.title')),
                     h('div', { className: 'sg-h-actions' }, detailButton('requests', t('detail.all')),
-                       Btn({ label: t('requests.hide'), sm: true, onClick: function () { setShowRequests(false); } }))),
+                       Btn({ label: t('requests.hide'), sm: true, onClick: closeRequests }))),
                   recentReqs.length
-                    ? h('div', { className: 'sg-table-wrap', role: 'region', tabIndex: 0, 'aria-label': t('requests.title') },
+                    ? h('div', { className: 'sg-table-wrap', role: 'region', tabIndex: 0, 'aria-labelledby': 'sg-requests-heading' },
                         h('table', { className: 'sg-diag-tbl', role: 'table' },
                           h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' },
                             h('th', { role: 'columnheader', scope: 'col' }, t('requests.target')),
@@ -1770,7 +1812,7 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
                             const cls = rq.failed ? 'sg-pill-fail' : (!rq.completed ? 'sg-pill-warn' : 'sg-pill-ok');
                             const stText = rq.failed ? t('requests.failed') : (!rq.completed ? t('requests.active') : t('requests.done'));
                             return h('tr', { key: rq.id, role: 'row' },
-                              h('td', { role: 'cell', className: 'sg-mono', 'data-label': t('requests.target') }, detailButton('requests', rq.target, { id: rq.id })),
+                              h('th', { role: 'rowheader', scope: 'row', className: 'sg-mono sg-req-target', 'data-label': t('requests.target') }, detailButton('requests', rq.target, { id: rq.id })),
                               h('td', { role: 'cell', 'data-label': t('requests.policy') }, rq.policy || '—'),
                               h('td', { role: 'cell', 'data-label': t('requests.status') }, h('span', { className: cls }, stText + (rq.status ? ' · ' + rq.status : ''))),
                               h('td', { role: 'cell', className: 'sg-mono', 'data-label': t('requests.traffic') }, fmtBytesStr((rq.inBytes || 0) + (rq.outBytes || 0), false)));
@@ -1781,7 +1823,7 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
             endpointHint(['requests']),
 
             h('div', { className: 'sg-main-grid' },
-              h('div', { className: 'sg-card' },
+              h('div', { className: 'sg-card sg-trend-card' },
                 h('div', { className: 'sg-card-h' },
                   h('h2', { className: 'sg-card-t' }, I('activity', 16), t('chart.title')),
                   Legend([
@@ -1789,7 +1831,7 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
                     { key: 'u', label: 'chart.up', tone: 'sg-tone-success', on: ui.showUp, toggle: function () { ui.setShowUp(function (v) { return !v; }); } }
                   ])),
                 downArr.length < 2
-                  ? h('div', { className: 'sg-empty' }, t('chart.sampling'))
+                  ? h('div', { className: 'sg-empty' }, t(state.status === 'error' ? 'status.unavailable' : p.paused ? 'status.paused' : 'chart.sampling'))
                   : (ui.showDown || ui.showUp)
                     ? h(AreaChart, { chart: { down: downArr, up: upArr, labels: labArr, max: maxV }, showDown: ui.showDown, showUp: ui.showUp })
                     : h('div', { className: 'sg-empty' }, t('chart.empty'))),
@@ -1799,12 +1841,12 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
                   h('h2', { className: 'sg-card-t' }, I('wifi', 16), t('devices.title')),
                   detailButton('devices', t('detail.all') + ' · ' + count('devices', s && s.devicesCount) + ' ' + t('devices.online'))),
                 devices.length
-                  ? h('div', { className: 'sg-dev-list' }, devices.map(function (dv) {
+                  ? h('div', { className: 'sg-dev-list', role: 'region', 'aria-label': t('devices.title'), tabIndex: 0 }, devices.map(function (dv) {
                       const isSel = selDevice && selDevice.key === dv.key;
                       const isHot = (dv.speed || 0) > 0;
                       return h('button', {
                         key: dv.key, type: 'button',
-                        className: 'sg-dev' + (isSel ? ' is-sel' : ''),
+                        className: 'sg-dev',
                         'aria-pressed': isSel ? 'true' : 'false',
                         onClick: function () { ui.setSelectedKey(dv.key); }
                       },
@@ -1812,8 +1854,9 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
                         h('span', { className: 'sg-dev-ico' }, I(dv.icon, 16)),
                         h('span', { className: 'sg-dev-main' },
                           h('span', { className: 'sg-dev-name' }, dv.name),
-                          h('span', { className: 'sg-dev-sub sg-mono' }, dv.ip)),
+                          dv.ip && dv.name !== dv.ip && !dv.name.endsWith(' · ' + dv.ip) ? h('span', { className: 'sg-dev-sub sg-mono' }, dv.ip) : null),
                         h('span', { className: 'sg-dev-right' },
+                          h('span', { className: 'sg-dev-measure' }, t(isHot ? 'devices.throughput' : 'devices.sessionTotal')),
                           h('span', { className: 'sg-dev-speed sg-mono' + (isHot ? ' is-hot' : '') },
                             isHot ? fmtBytesStr(dv.speed, true) : fmtBytesStr(dv.bytes || 0, false)),
                           h('span', { className: 'sg-dev-bar', title: t('devices.barTitle') },
@@ -1823,14 +1866,11 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
                 endpointHint(['devices']),
                 selDevice
                   ? h('div', { className: 'sg-dev-foot' },
-                      h('span', { className: 'sg-sub' }, selDevice.name),
-                      h('span', { className: 'sg-sub' },
-                        t('devices.throughput') + ' ',
-                        h('b', { className: 'sg-mono' }, fmtBytesStr(selDevice.speed, true)),
-                        ' · ',
-                        t('devices.sessionTotal') + ' ',
-                        h('b', { className: 'sg-mono' }, fmtBytesStr(selDevice.bytes || 0, false))),
-                       detailButton('devices', t('detail.open'), { id: selDevice.key }))
+                      h('span', { className: 'sg-dev-foot-name' }, selDevice.name),
+                      detailButton('devices', t('detail.open'), { id: selDevice.key }),
+                      h('div', { className: 'sg-dev-summary sg-sub' },
+                        h('span', null, t('devices.throughput') + ' ', h('b', { className: 'sg-mono' }, fmtBytesStr(selDevice.speed, true))),
+                        h('span', null, t('devices.sessionTotal') + ' ', h('b', { className: 'sg-mono' }, fmtBytesStr(selDevice.bytes || 0, false)))))
                   : null)),
 
             h('div', { className: 'sg-bottom-grid' },
@@ -1899,6 +1939,10 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
           const [notice, setNotice] = useState(null);
           const [confirmId, setConfirmId] = useState('');
           const [testResult, setTestResult] = useState(null);
+          const formHeading = useRef(null);
+          const formTrigger = useRef(null);
+          const formId = form?.id;
+          useEffect(function () { formHeading.current?.focus(); }, [formId]);
 
           const requests = useRef({ controller: new AbortController(), connSeq: 0, fleetSeq: 0, busy: false });
           const loadConns = function () {
@@ -2035,16 +2079,19 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
               }
             });
           };
-          const openAdd = function () {
+          const openAdd = function (e) {
+            formTrigger.current = e.currentTarget;
             setForm({ id: '', name: '', protocol: 'http', host: '', port: '6171', platform: 'auto', apiKey: '', caCert: '', hasKey: false });
             setFormError(''); setTestResult(null); setNotice(null);
           };
-          const openEdit = function (c) {
+          const openEdit = function (c, trigger) {
+            formTrigger.current = trigger;
             setForm({ id: c.id, name: c.name, protocol: c.protocol, host: c.host, port: String(c.port), platform: c.platform || 'auto', apiKey: '', caCert: c.caCert || '', hasKey: !!c.hasKey });
             setFormError(''); setTestResult(null); setNotice(null);
           };
           const closeForm = function () {
             setForm(null); setFormError('');
+            formTrigger.current?.focus();
             if (testResult && testResult.id === 'form') setTestResult(null);
           };
 
@@ -2148,7 +2195,7 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
                   } }, I('chevronDown', 14), t('detail.open')),
                 Btn({ label: t('dm.activate'), icon: 'check', sm: true, disabled: active || !!busy, onClick: function () { onActivate(c.id); } }),
                 Btn({ label: t('dm.test'), icon: 'activity', sm: true, disabled: !!busy, onClick: function () { onTest(c); } }),
-                !c.isLocal ? Btn({ label: t('dm.edit'), icon: 'settings', sm: true, disabled: !!busy, onClick: function () { openEdit(c); } }) : null,
+                !c.isLocal ? Btn({ label: t('dm.edit'), icon: 'settings', sm: true, disabled: !!busy, onClick: function (e) { openEdit(c, e.currentTarget); } }) : null,
                 !c.isLocal ? Btn({ label: t(confirming ? 'dm.confirmDeleteBtn' : 'dm.delete'), icon: 'trash', danger: true, sm: true, disabled: !!busy,
                   onClick: function () { if (confirming) onDelete(c.id); else setConfirmId(c.id); } }) : null,
                 confirming ? Btn({ label: t('dm.cancel'), sm: true, onClick: function () { setConfirmId(''); } }) : null));
@@ -2182,7 +2229,7 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
               onKeyDown: function (e) { if (e.key === 'Escape' && !busy) { e.preventDefault(); closeForm(); } }
             },
               h('div', { className: 'sg-card-h' },
-                h('h2', { className: 'sg-card-t' }, I(form.id ? 'settings' : 'plus', 16), t(form.id ? 'dm.form.edit' : 'dm.form.add'))),
+                h('h2', { className: 'sg-card-t', ref: formHeading, tabIndex: -1 }, I(form.id ? 'settings' : 'plus', 16), t(form.id ? 'dm.form.edit' : 'dm.form.add'))),
               h('div', { className: 'sg-form-grid' },
                 fld('dm.field.name', 'name', form, setForm, 'text', 'Surge Mac mini'),
                 fld('dm.field.protocol', 'protocol', form, setForm, null, null, protocolOpts),
@@ -2590,10 +2637,11 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
 
           return h('div', { className: rootCls }, h('div', { className: 'sg-inner' },
             h('div', { className: 'sg-header' },
-              h('div', { className: 'sg-brand' }, I('activity', 22)),
-              h('div', { className: 'sg-head-txt' },
-                h('h1', { className: 'sg-title' }, t('panel.title')),
-                h('p', { className: 'sg-subtitle' }, t('header.subtitle'))),
+              h('div', { className: 'sg-identity' },
+                h('div', { className: 'sg-brand' }, I('activity', 22)),
+                h('div', { className: 'sg-head-txt' },
+                  h('h1', { className: 'sg-title' }, t('panel.title')),
+                  h('p', { className: 'sg-subtitle' }, t('header.subtitle')))),
               h('div', { className: 'sg-head-right' },
                 h('span', { className: 'sg-badge' + (state.status === 'ok' && !p.paused ? ' is-live' : '') },
                   h('span', { className: 'sg-badge-dot' }),
@@ -2619,20 +2667,19 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
                   id: 'sg-tab-' + tb.k, 'aria-controls': 'sg-panel-' + tb.k,
                   tabIndex: isActive ? 0 : -1,
                   ref: function (el) { tabRefs.current[tb.k] = el; },
-                  className: 'sg-tab' + (isActive ? ' is-active' : ''),
+                  className: 'sg-tab',
                   'aria-selected': isActive ? 'true' : 'false',
                   onKeyDown: function (e) { onTabKeyDown(e, idx); },
                   onClick: function () { setTab(tb.k); }
                 }, I(tb.i, 15), t(tb.l));
               })),
-              h('span', { className: 'sg-tabbar-sp' }),
               h('div', { className: 'sg-switcher', ref: switcherRef },
                 h('button', {
                   type: 'button', className: 'sg-active-chip', ref: menuButton,
                   'aria-haspopup': 'menu', 'aria-expanded': menuOpen ? 'true' : 'false',
                   title: t('action.switchConn'),
                   'aria-label': t('action.switchConn') + (active ? ': ' + connName(active) : ''),
-                  'aria-disabled': switching,
+                  'aria-disabled': switching, 'aria-busy': switching,
                   onClick: function () {
                     if (switching) return;
                     setMenuOpen(!menuOpen);
@@ -2643,7 +2690,8 @@ table.sg-diag-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size
                       e.preventDefault(); setMenuError(''); setMenuOpen(true); loadConns();
                     }
                   }
-                }, I('link', 13), h('span', null, active ? connName(active) : t('dm.localName')), I('chevronDown', 13, 'sg-chev')),
+                }, I('link', 13), h('span', null, active ? connName(active) : t('dm.localName')),
+                  switching ? I('refresh', 13, 'sg-chev sg-spin') : I('chevronDown', 13, 'sg-chev')),
                 menuOpen
                   ? h('div', { className: 'sg-popover', role: 'menu', 'aria-label': t('action.switchConn'),
                       onBlur: function (e) { if (e.relatedTarget && !switcherRef.current.contains(e.relatedTarget)) setMenuOpen(false); },

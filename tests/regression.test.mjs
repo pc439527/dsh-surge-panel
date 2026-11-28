@@ -67,7 +67,7 @@ function hostHarness(initial = { activeId: 'a', connections: [conn('a'), conn('b
     },
     unlinkSync(path) { files.delete(path); }
   });
-  vm.runInContext(hostSource + '\nglobalThis.subject = { getJSON, cachedJSON, loadConnections, connectionCopy, saveConnections, normalizeConnection, connectionToEndpoint, buildResponse, buildSnapshot, readBody, wrap, mapLimited, handleConnectionsList, handleConnectionSave, handleConnectionDelete, handleConnectionActivate, handleConnectionTest, handleFleet, handleDiagnostics, handleDetail, discover, resetRuntimeState, guard };', context);
+  vm.runInContext(hostSource + '\nglobalThis.subject = { apply, getJSON, cachedJSON, loadConnections, connectionCopy, saveConnections, normalizeConnection, connectionToEndpoint, resolveEndpoint, buildResponse, buildSnapshot, readBody, wrap, mapLimited, handleConnectionsList, handleConnectionSave, handleConnectionDelete, handleConnectionActivate, handleConnectionTest, handleFleet, handleDiagnostics, handleDetail, discover, resetRuntimeState, guard };', context);
   return {
     ...context.subject, context, files, operations,
     setResponder(fn) { responder = fn; }, advance(ms) { clock += ms; }, failStorage(stage) { storageError = stage; },
@@ -179,13 +179,60 @@ test('same-site and cross-site browser calls are rejected', () => {
     assert.equal(host.guard({ headers: { 'sec-fetch-site': site }, method: 'POST' }, response, ['POST']), false);
     assert.equal(response.status, 403);
   }
+  const head = responseSink();
+  assert.equal(host.guard({ headers: { 'sec-fetch-site': 'cross-site' }, method: 'HEAD' }, head, ['GET', 'HEAD']), false);
+  assert.equal(head.status, 403);
+  assert.equal(head.body, null);
 });
-test('synchronous route failures are caught by the wrapper', async () => {
+test('the route wrapper handles failures before and after headers are sent', async () => {
   const host = hostHarness(), response = responseSink();
-  host.wrap(() => { throw new Error('read failure'); })({}, response);
-  await new Promise(resolve => setImmediate(resolve));
+  await host.wrap(() => { throw new Error('read failure'); })({}, response);
   assert.equal(response.status, 500); assert.match(response.body.message, /read failure/);
+
+  const committed = {
+    headersSent: true,
+    writeHead() { assert.fail('must not write a second response'); },
+    destroy() { this.destroyed = true; }
+  };
+  await host.wrap(async () => { throw new Error('stream failure'); })({}, committed);
+  assert.equal(committed.destroyed, true);
 });
+test('route registration rolls back a collision and supports a clean retry and unload', async () => {
+  const host = hostHarness();
+  const existingHandler = () => {};
+  const collision = '/surge-api/connections';
+  const routes = new Map([[collision, existingHandler]]);
+  const removed = [];
+  const webServer = { register({ kind, path, handler }) {
+    assert.equal(kind, 'exact');
+    if (routes.has(path)) throw new Error('duplicate route: ' + path);
+    routes.set(path, handler);
+    return () => { removed.push(path); routes.delete(path); };
+  } };
+  let dispose;
+  const ctx = { inject(_services, activate) {
+    activate({ get: () => webServer, effect: effect => { dispose = effect(); } });
+  } };
+
+  assert.throws(() => host.apply(ctx), /duplicate route/);
+  assert.deepEqual([...routes], [[collision, existingHandler]]);
+  assert.deepEqual(removed, ['/surge-api/detail', '/surge-api/snapshot']);
+
+  routes.delete(collision);
+  host.apply(ctx);
+  assert.equal(routes.size, 9);
+  const response = responseSink();
+  host.files.set('/test/.dsh/surge-panel-connections.json', 'null');
+  await routes.get('/surge-api/snapshot')({ method: 'GET', headers: {} }, response);
+  assert.equal(response.status, 500);
+  assert.match(response.body.message, /格式错误/);
+  const registered = [...routes.keys()];
+  removed.length = 0;
+  dispose();
+  assert.equal(routes.size, 0);
+  assert.deepEqual(removed, registered.reverse());
+});
+
 test('mutating routes keep live state unchanged when persistence fails', async () => {
   for (const name of ['handleConnectionSave', 'handleConnectionDelete', 'handleConnectionActivate']) {
     const host = hostHarness(); const before = JSON.stringify(host.loadConnections()); host.failStorage('write');
@@ -226,6 +273,34 @@ test('an in-flight snapshot is rejected after switching connections', async () =
   const copy = host.connectionCopy(); copy.activeId = 'b'; host.saveConnections(copy); gate.resolve(); await pending;
   assert.equal(response.status, 409); assert.equal(response.body.code, 'CONNECTION_CHANGED');
 });
+test('a late snapshot failure preserves the newly discovered local endpoint', async () => {
+  const profileDir = '/test/Library/Application Support/Surge/Profiles';
+  const host = hostHarness(undefined, {
+    dirs: { [profileDir]: ['local.conf'] },
+    extraFiles: { [profileDir + '/local.conf']: '[General]\nhttp-api = test-only@127.0.0.1:6171' }
+  });
+  const trafficStarted = deferred(), oldTraffic = deferred();
+  host.stubGet(async (ep, path) => {
+    if (ep.base.includes('a.local') && path === '/v1/traffic') {
+      trafficStarted.resolve();
+      return oldTraffic.promise;
+    }
+    return { ok: true, status: 200, data: dataFor(path) };
+  });
+  const response = responseSink();
+  const pending = host.buildResponse(response);
+  await trafficStarted.promise;
+  const copy = host.connectionCopy();
+  copy.activeId = 'local';
+  host.saveConnections(copy);
+  const local = await host.resolveEndpoint();
+  assert.equal(local.base, 'http://127.0.0.1:6171');
+  oldTraffic.resolve({ ok: false, status: 503 });
+  await pending;
+  assert.equal(response.body.code, 'CONNECTION_CHANGED');
+  assert.equal(await host.resolveEndpoint(), local);
+});
+
 test('fleet worker concurrency is bounded', async () => {
   const host = hostHarness(); let active = 0, peak = 0;
   const results = await host.mapLimited(Array.from({ length: 11 }, (_, i) => i), 4, async value => {

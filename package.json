@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-surge-panel",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "scripts": {
     "check": "node --check index.js && node --check client.js",

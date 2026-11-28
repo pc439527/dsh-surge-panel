@@ -21,6 +21,14 @@ A DSH-native plugin adapted from the original `surge-lan-console`. All data come
 
 Preferences and connections are stored separately: preferences in browser `localStorage`; connection metadata and API keys in `~/.dsh/surge-panel-connections.json` (plain JSON, mode 600). Connection lists return a `hasKey` flag, connection metadata and CA certificates, without stored keys. Overview and diagnostics target the selected instance; Fleet always includes all configured connections and Local Surge.
 
+## Highlights in 1.2.1
+
+- **Host route lifecycle**: exact-route registration is now transactional — a path collision unwinds the routes already registered in this activation, in reverse order; unload follows the same path, and registration can be retried once the collision is gone.
+- **Connection isolation**: a stale snapshot stops as soon as its revision is superseded, and a late failure from an old collection no longer evicts the newly discovered local endpoint cache.
+- **Unified error handling**: snapshot requests go through the shared route wrapper; failures return a JSON 500 before headers are sent and close a partially written response afterwards. Rejected cross-site `HEAD` requests keep an empty body.
+- **UI and accessibility**: refreshed panel layout and theme-token usage, with `aria-pressed` / `aria-labelledby` / `role=region`, focus management, row-header semantics in the requests table and narrow-screen refinements.
+- **Tests**: the regression suite grows from 37 to 39 tests, covering route rollback and late-snapshot isolation.
+
 ## Highlights in 1.2.0
 
 - **Read-only detail endpoint with redaction**: a new `/surge-api/detail` route exposes bounded primitive fields for rules, policies, modules, DNS cache, recent requests, devices, nodes, events and the current profile. Detail pages load on demand and support keyword search, status/type filters, lookup by ID and cursor pagination (page capping at 128 KiB).
@@ -48,7 +56,7 @@ Preferences and connections are stored separately: preferences in browser `local
 
 ## Development checks
 
-Run `npm run check` for Host and Client syntax checks and `npm test` for 30 regression tests (covering Host routes, IPv6/SSRF blocking, X509 CA validation, discovery ordering, device sorting & recent requests, locale/version/files-allowlist consistency, etc.). Tests use isolated storage and transport doubles, do not read real keys or contact Surge, and do not emulate React or browser layout. Real TLS handshakes, Surge version compatibility and visual layout still require validation in the actual environment.
+Run `npm run check` for Host and Client syntax checks and `npm test` for 39 regression tests (covering Host routes, IPv6/SSRF blocking, X509 CA validation, discovery ordering, device sorting & recent requests, locale/version/files-allowlist consistency, etc.). Tests use isolated storage and transport doubles, do not read real keys or contact Surge, and do not emulate React or browser layout. Real TLS handshakes, Surge version compatibility and visual layout still require validation in the actual environment.
 
 ## Display fixes
 

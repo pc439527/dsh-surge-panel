@@ -4,7 +4,7 @@
 
 这是一个 DSH 原生插件，参照 `surge-lan-console` 的监控体验适配。面板直接读取 Surge HTTP API，支持概览、设备管理和设置三个页签，不需要另起一个前端服务。
 
-![版本 1.2.0](https://img.shields.io/badge/version-1.2.0-4D6BFE?style=flat-square)
+![版本 1.2.1](https://img.shields.io/badge/version-1.2.1-4D6BFE?style=flat-square)
 ![DSH 原生插件](https://img.shields.io/badge/DSH-native_plugin-222222?style=flat-square)
 ![Surge 只读监控](https://img.shields.io/badge/Surge-read--only-22A06B?style=flat-square)
 
@@ -52,6 +52,14 @@
 
 遇到数据缺失时，可在「设置 → API 诊断」查看全部 10 个端点的状态、延迟和响应结构。展开任一端点可查看 HTTP 状态和错误原因，也可以复制诊断摘要。窄面板内，请求和诊断表格按条目纵向排列。
 
+## v1.2.1 更新摘要
+
+- **Host 路由生命周期**：精确路由注册改为整体事务，任一路径冲突时逆序回滚已注册路由；正常卸载同样逆序清理，冲突解除后可重新挂载。
+- **连接切换隔离**：过期快照在发现连接变更后立即停止采集；旧采集的迟到失败不再清掉新连接的本机发现缓存。
+- **错误处理统一**：快照交由通用路由包装器等待，响应头发出前返回结构化 `500`，已发出响应在写入中失败时关闭连接；跨域 `HEAD` 拒绝时保持无正文。
+- **界面与可访问性**：重做面板布局与主题令牌使用，补齐 `aria-pressed` / `aria-labelledby` / `role=region`、焦点管理、请求表格行头语义与窄屏排版。
+- **测试覆盖**：新增路由回滚与迟到快照隔离回归用例，回归测试从 37 项增加到 39 项。
+
 ## v1.2.0 更新摘要
 
 - **只读详情与脱敏**：新增 `/surge-api/detail` 端点，按类型提供规则、策略、模块、DNS、最近请求、设备、节点、事件与配置摘要的只读详情；按需读取，支持关键词搜索、状态/类别筛选、按 ID 定位与分页。
@@ -89,12 +97,12 @@ cd dsh-surge-panel
 
 #### 方式 B：fnOS / 远程 DSH Web 打包安装（Tarball）
 
-可从 GitHub Release 下载 `local-dsh-surge-panel-1.2.0.tgz`，或在本地执行 `npm pack` 生成发布包后上传到目标主机，通过 DSH CLI 安装到 `web` profile：
+可从 GitHub Release 下载 `local-dsh-surge-panel-1.2.1.tgz`，或在本地执行 `npm pack` 生成发布包后上传到目标主机，通过 DSH CLI 安装到 `web` profile：
 
 ```bash
 npm pack
-# 将生成的 local-dsh-surge-panel-1.2.0.tgz 上传到目标主机后执行：
-dsh plugin --profile web add /path/to/local-dsh-surge-panel-1.2.0.tgz
+# 将生成的 local-dsh-surge-panel-1.2.1.tgz 上传到目标主机后执行：
+dsh plugin --profile web add /path/to/local-dsh-surge-panel-1.2.1.tgz
 ```
 
 在 fnOS 上安装完成后，重启 `fn-deepseek-harness` 应用（例如在应用中心重启，或执行 `sudo appcenter-cli stop fn-deepseek-harness && sudo appcenter-cli start fn-deepseek-harness`），刷新浏览器即可在侧边栏看到「Surge 系统监控」。插件会自动适配 `/app/fn-deepseek-harness` 子路径前缀。
@@ -133,7 +141,7 @@ Surge 侧操作为只读监控；新增、编辑、删除连接只修改插件�
 
 ## 可靠性设计
 
-当前版本为 **1.2.0**。
+当前版本为 **1.2.1**。
 
 - **连接隔离**：配置变化会使旧缓存失效，取消或丢弃迟到响应，防止旧实例数据出现在新连接下；插件卸载时清理全部运行时缓存。
 - **有界请求**：Surge 响应设总时限并限制为 16 MiB；浏览器请求支持超时和卸载取消；提交体仅接受 JSON 对象，上限 64 KiB / 10 秒；响应缓存具备条目上限淘汰。
